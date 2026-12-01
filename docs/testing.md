@@ -36,3 +36,9 @@ cargo audit
 CI runs stable checks on Linux, macOS and Windows, and the MSRV and audit checks on Linux. An audit requires access to the RustSec advisory database.
 
 The integration tests boot a real application, verify provider defaults, deliver signed requests to a local HTTP server, and exercise retry and extension contracts through Laravel's HTTP/queue fakes. No database, external service or GitHub token is required. Keep Cargo.lock committed. All runtime dependencies come from crates.io.
+
+Start test applications with `Application::configure().for_testing(env!("CARGO_MANIFEST_DIR"))` before adding the package provider. This gives each application isolated test settings and a controllable clock. Keep native HTTP, queue and event fakes active in named variables while exercising delivery, including custom dispatchers and jobs.
+
+Worker-attempt tests set `QUEUE_CONNECTION` to `discard` before creating the application. The native `app.job(...)` helper uses the default connection name, and the `sync` test default intentionally makes webhook failures final rather than retrying. No actual queue worker is needed for a direct attempt test.
+
+Timestamp headers and absolute `Retry-After` dates use Laravel's clock. Call `app.travel_to(timestamp)` with a fixed date, fake a response with a literal HTTP date, then assert the exact delay with `app.job(job).await.assert_released_after(duration)`. Numeric `Retry-After` values remain relative seconds. Elapsed request duration still uses a monotonic clock and does not freeze with application time.

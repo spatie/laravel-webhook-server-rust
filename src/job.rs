@@ -8,7 +8,7 @@ use laravel::{
 };
 use std::{
     fmt,
-    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant, SystemTime},
 };
 
 /// Swappable dispatch boundary for both queued and synchronous delivery.
@@ -96,10 +96,8 @@ impl CallWebhookJob {
             .ok_or_else(|| Error::UnknownBackoff(self.webhook.backoff_strategy.clone()))?;
         let mut webhook = self.webhook;
         if let Some(name) = &webhook.timestamp_header_name {
-            let timestamp = SystemTime::now()
-                .duration_since(UNIX_EPOCH)
+            let timestamp = u64::try_from(laravel::now().timestamp().as_second())
                 .map_err(|error| Error::InvalidRequest(error.to_string()))?
-                .as_secs()
                 .to_string();
             webhook
                 .headers
@@ -186,12 +184,15 @@ impl CallWebhookJob {
             if webhook.retry_with_jitter {
                 delay = Duration::from_secs(rand::random_range(0..=delay.as_secs()));
             }
-            if webhook.respect_retry_after
-                && let Some(minimum) = response
+            if webhook.respect_retry_after {
+                let now = SystemTime::try_from(laravel::now().timestamp())
+                    .map_err(|error| Error::InvalidRequest(error.to_string()))?;
+                if let Some(minimum) = response
                     .and_then(|response| response.header("retry-after"))
-                    .and_then(|value| retry_after(value, SystemTime::now()))
-            {
-                delay = delay.max(minimum);
+                    .and_then(|value| retry_after(value, now))
+                {
+                    delay = delay.max(minimum);
+                }
             }
             // Laravel converts durations to its clock representation; reject overflow rather
             // than wrapping an untrusted Retry-After into an immediate retry.
