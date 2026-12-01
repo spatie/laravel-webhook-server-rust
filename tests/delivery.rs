@@ -1,9 +1,7 @@
 //! Delivery contracts through Laravel's real application, HTTP client and queue serialization.
 
 use laravel::{
-    Application,
-    config::Env,
-    event,
+    Application, event,
     http::client,
     queue::{self, Attempt, Queueable, job},
     testing::RunsJobs,
@@ -12,12 +10,13 @@ use serde_json::json;
 use spatie_laravel_webhook_server::*;
 use std::{
     sync::{Arc, Mutex},
-    time::{Duration, SystemTime},
+    time::Duration,
 };
 
 fn application(config: Config) -> Application {
     Application::configure()
-        .replace_env(Env::default())
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .with_env("QUEUE_CONNECTION", "discard")
         .with_providers(|providers| {
             providers.add(service_provider());
         })
@@ -37,6 +36,11 @@ fn call() -> WebhookCall {
 #[tokio::test]
 async fn signs_exact_bytes_and_sends_them_through_the_framework_client() {
     let app = application(Config::default());
+    app.travel_to(
+        "2023-11-14T22:13:20Z"
+            .parse::<laravel::time::Timestamp>()
+            .unwrap(),
+    );
     app.scope(async || {
         let http = client::fake()
             .prevent_stray_requests()
@@ -58,7 +62,7 @@ async fn signs_exact_bytes_and_sends_them_through_the_framework_client() {
                 && request.header("signature")
                     == Some("f98492c5b05f98e6d0afc0c4a4200bed8feeef83385d010403631330db35c6d6")
                 && request.header("webhook-id") == Some("delivery-42")
-                && request.header("timestamp").is_some()
+                && request.header("timestamp") == Some("1700000000")
         });
         events
             .assert_not_dispatched::<DispatchingWebhookCallEvent>()
@@ -188,6 +192,11 @@ async fn synchronous_failure_is_final_and_never_loops() {
 #[tokio::test]
 async fn retry_after_is_a_minimum_after_jitter_and_accepts_http_dates() {
     let app = application(Config::default());
+    app.travel_to(
+        "1994-11-06T08:49:30Z"
+            .parse::<laravel::time::Timestamp>()
+            .unwrap(),
+    );
     app.scope(async || {
         let _http = client::fake().with(
             "*",
@@ -204,14 +213,16 @@ async fn retry_after_is_a_minimum_after_jitter_and_accepts_http_dates() {
     })
     .await;
     app.scope(async || {
-        let date = httpdate::fmt_http_date(SystemTime::now() + Duration::from_secs(120));
         let _http = client::fake().with(
             "*",
-            client::response().status(503).header("Retry-After", &date),
+            client::response()
+                .status(503)
+                .header("Retry-After", "Sun, 06 Nov 1994 08:51:30 GMT"),
         );
         let webhook = call().respect_retry_after(true).prepare().unwrap();
-        let result = app.job(CallWebhookJob::from(webhook)).await;
-        result.assert_released();
+        app.job(CallWebhookJob::from(webhook))
+            .await
+            .assert_released_after(Duration::from_secs(120));
     })
     .await;
 }
@@ -500,7 +511,7 @@ async fn record_success(
 #[tokio::test]
 async fn queued_listeners_preserve_binary_requests_responses_and_repeated_headers() {
     let app = Application::configure()
-        .replace_env(Env::default())
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_providers(|providers| {
             providers.add(service_provider());
         })
