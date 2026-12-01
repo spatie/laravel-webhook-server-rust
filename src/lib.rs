@@ -1,25 +1,28 @@
 #![doc = include_str!("../README.md")]
 
-use laravel::foundation::ServiceProvider;
-use spatie_package_tools::Package;
+mod backoff;
+mod config;
+mod error;
+mod events;
+mod job;
+mod signer;
+mod transport;
+mod webhook;
 
-/// Package settings that applications can override during configuration.
-#[derive(Clone, Debug)]
-pub struct Config {
-    /// Whether the package is enabled.
-    pub enabled: bool,
-}
+pub use backoff::{BackoffStrategy, ExponentialBackoffStrategy};
+pub use config::{BodySerializer, Config, JsonBodySerializer, service_provider};
+pub use error::Error;
+pub use events::{
+    DispatchingWebhookCallEvent, EventData, EventKind, FinalWebhookCallFailedEvent, LaravelEvents,
+    ResponseData, WebhookCallFailedEvent, WebhookCallSucceededEvent, WebhookEvents,
+};
+pub use job::{CallWebhookJob, LaravelDispatcher, WebhookDispatcher};
+pub use signer::{DefaultSigner, Signer};
+pub use transport::TransportOptions;
+pub use webhook::{Payload, PreparedWebhook, WebhookCall};
 
-impl Default for Config {
-    fn default() -> Self {
-        Self { enabled: true }
-    }
-}
-
-/// Register the package's defaults with the application.
-pub fn service_provider() -> impl ServiceProvider {
-    Package::new("{{package_name}}").config_defaults(Config::default())
-}
+/// An asynchronous extension point's sendable future.
+pub type WebhookFuture<'a, T> = std::pin::Pin<Box<dyn std::future::Future<Output = T> + Send + 'a>>;
 
 #[cfg(doctest)]
 mod guide {

@@ -1,6 +1,6 @@
 ---
 title: Changelog
-weight: 6
+weight: 11
 ---
 
-See the [changelog on GitHub](https://github.com/{{owner}}/{{repository}}/blob/main/CHANGELOG.md).
+See the [changelog on GitHub](https://github.com/spatie/laravel-webhook-server-rust/blob/main/CHANGELOG.md).

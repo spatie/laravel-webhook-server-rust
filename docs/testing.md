@@ -1,6 +1,6 @@
 ---
 title: Testing
-weight: 5
+weight: 10
 ---
 
 Run these checks from the package directory:
@@ -35,4 +35,4 @@ cargo audit
 
 CI runs stable checks on Linux, macOS and Windows, and the MSRV and audit checks on Linux. An audit requires access to the RustSec advisory database.
 
-The integration tests boot a real application, verify provider defaults and check that an application override wins. No database, external service or GitHub token is required. Keep Cargo.lock committed after configuration. Packaging only lists the intended files; Git dependencies are not prepared for registry publication.
+The integration tests boot a real application, verify provider defaults, deliver signed requests to a local HTTP server, and exercise retry and extension contracts through Laravel's HTTP/queue fakes. No database, external service or GitHub token is required. Keep Cargo.lock committed. All runtime dependencies come from crates.io.

@@ -1,25 +1,37 @@
 ---
-title: Installation
-weight: 3
+title: Installation and setup
+weight: 2
 ---
 
-Requires Rust 1.99+ and `laravel-rust =0.1.0` from crates.io. The public `spatie/laravel-package-tools-rust` Git dependency is pinned to a reviewed commit. Registry publication is disabled.
+Requires Rust 1.99+ and Laravel Rust 0.1.0.
 
-For local development:
-
-```toml
-[dependencies]
-{{crate_name}} = { path = "../{{repository}}" }
-laravel = { package = "laravel-rust", version = "=0.1.0", default-features = false }
+```sh
+cargo add spatie-laravel-webhook-server
 ```
 
-For a different repository, use a Git dependency with a reviewed revision:
+The Cargo package is `spatie-laravel-webhook-server`; Rust imports use `spatie_laravel_webhook_server`.
 
-```toml
-[dependencies]
-{{crate_name}} = { git = "https://github.com/{{owner}}/{{repository}}", rev = "<reviewed-commit>" }
+Register the provider and override typed defaults through the application's configuration:
+
+```rust
+use laravel::{Application, config::Env};
+use spatie_laravel_webhook_server::{Config, service_provider};
+
+let app = Application::configure()
+    .replace_env(Env::default())
+    .with_providers(|providers| { providers.add(service_provider()); })
+    .with_config(|config, _| {
+        config.set(Config { tries: 5, queue: "webhooks".into(), ..Config::default() });
+    })
+    .create();
+
+assert_eq!(app.config().section::<Config>().tries, 5);
 ```
 
-The template's dependencies are public, so local development and CI need no GitHub token. If your package later adds private Git dependencies, authenticate through your normal Git credential manager. CI optionally uses the repository Actions secret `SPATIE_GITHUB_TOKEN` when set. Template secrets are not copied into generated repositories, and pull requests from forks do not receive secrets. Never include a token in a dependency URL or commit it in Cargo.lock.
+Real applications can keep normal environment loading instead of `replace_env`. The provider uses `spatie-laravel-package-tools` 0.1.0 from crates.io. Defaults run before application overrides. This package needs no database model, migrations or installation commands.
 
-Register the provider explicitly as shown in [usage](usage.md). No discovery mechanism or database driver is enabled by this template.
+Run dispatch inside `app.scope(...)`, or an existing Laravel request/job scope. Queued dispatch uses the application's queue connection by default. Choose a persistent queue connection and run Laravel's queue worker for background delivery. A `sync` connection executes immediately and does not replay released attempts.
+
+Register custom backoff strategies and event publishers in every worker as well as the web application. The job stores a strategy name, not an unserializable trait object. Configure worker hard timeouts longer than the webhook HTTP timeout.
+
+See [sending webhooks](sending-webhooks.md), [retrying failed webhooks](retrying-failed-webhooks.md), and the [API reference](https://docs.rs/spatie-laravel-webhook-server).

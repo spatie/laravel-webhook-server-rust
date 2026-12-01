@@ -1,7 +1,7 @@
 //! Package registration through the native application lifecycle.
 
 use laravel::{Application, config::Env};
-use {{crate_import}}::{Config, service_provider};
+use spatie_laravel_webhook_server::{Config, service_provider};
 
 #[tokio::test]
 async fn registers_package_defaults() {
@@ -12,7 +12,7 @@ async fn registers_package_defaults() {
         })
         .create();
 
-    assert!(app.config().section::<Config>().enabled);
+    assert_eq!(app.config().section::<Config>().tries, 3);
 }
 
 #[tokio::test]
@@ -23,9 +23,12 @@ async fn application_configuration_overrides_package_defaults() {
             providers.add(service_provider());
         })
         .with_config(|config, _| {
-            config.set(Config { enabled: false });
+            config.set(Config {
+                tries: 7,
+                ..Config::default()
+            });
         })
         .create();
 
-    assert!(!app.config().section::<Config>().enabled);
+    assert_eq!(app.config().section::<Config>().tries, 7);
 }

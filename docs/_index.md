@@ -1,6 +1,6 @@
 ---
 title: v1
-slogan: {{description_quoted}}
-githubUrl: https://github.com/{{owner}}/{{repository}}
+slogan: "Send signed webhooks from Laravel Rust apps"
+githubUrl: https://github.com/spatie/laravel-webhook-server-rust
 branch: main
 ---
