@@ -2,6 +2,11 @@
 
 All notable changes to `spatie-laravel-webhook-server` will be documented in this file.
 
+## 0.1.4 - 2026-12-18
+
+- Require Package Tools 0.1.10 and Laravel Rust 0.3 or later.
+- Identify this package by its `Config` type so Laravel Rust 0.4 retains its defaults when nested alongside other packages. The public provider function signature stays unchanged.
+
 ## 0.1.2 - Unreleased
 
 - Allow Laravel Rust and package-tools releases below 1.0 while retaining the existing minimum versions.

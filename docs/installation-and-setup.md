@@ -3,7 +3,7 @@ title: Installation and setup
 weight: 2
 ---
 
-Requires Rust 1.99+ and Laravel Rust 0.1.0.
+Requires Rust 1.99+, Laravel Rust 0.3 or later, and Package Tools 0.1.10 or later.
 
 ```sh
 cargo add spatie-laravel-webhook-server
@@ -28,7 +28,7 @@ let app = Application::configure()
 assert_eq!(app.config().section::<Config>().tries, 5);
 ```
 
-Real applications can keep normal environment loading instead of `replace_env`. The provider uses `spatie-laravel-package-tools` 0.1.0 from crates.io. Defaults run before application overrides. This package needs no database model, migrations or installation commands.
+Real applications can keep normal environment loading instead of `replace_env`. The provider uses the package's `Config` type as its identity so Laravel Rust 0.4 keeps it alongside other nested package providers. Defaults run before application overrides. This package needs no database model, migrations or installation commands.
 
 Run dispatch inside `app.scope(...)`, or an existing Laravel request/job scope. Queued dispatch uses the application's queue connection by default. Choose a persistent queue connection and run Laravel's queue worker for background delivery. A `sync` connection executes immediately and does not replay released attempts.
 

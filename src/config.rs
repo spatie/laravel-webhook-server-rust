@@ -104,5 +104,5 @@ impl Default for Config {
 
 /// Register package configuration through Laravel's native provider lifecycle.
 pub fn service_provider() -> impl ServiceProvider {
-    Package::new("webhook-server").config_defaults(Config::default())
+    Package::<Config>::new("webhook-server").config_defaults(Config::default())
 }
